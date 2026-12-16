@@ -76,9 +76,9 @@ E1_MODEL_MAPPINGS = {
     "E1_NORM": "Profluent-Bio/E1-600m",
 }
 SAVING_MODE = "float16"                # Target precision for HDF5 save
-# Own file name, so this script can never open the published embeddings file
-# ({SEQUENCE_SET}_[E1_{EMBEDDING_MODE}]_embeddings.h5, written by Generate_Embeddings_E1.py).
-OUTPUT_HDF5 = os.path.join(DATA_DIR, "Embeddings", f"{SEQUENCE_SET}_[E1_{EMBEDDING_MODE}]_embeddings_speedup.h5")
+# The file name form EMAP-SSN expects: it takes the sequence set and the model from it.
+# Generate_Embeddings_E1.py writes the same name. An existing file is resumed.
+OUTPUT_HDF5 = os.path.join(DATA_DIR, "Embeddings", f"{SEQUENCE_SET}_[E1_{EMBEDDING_MODE}]_embeddings.h5")
 
 # --- Homolog Search Parameters (For RA Mode) ---
 MAX_SEQ_LENGTH = 4096                  # Filter out overly long sequences
@@ -1531,7 +1531,7 @@ def parse_args(argv=None):
     io.add_argument("--network", help="network HDF5 used to select homologs (default: <data dir>/"
                                       "Networks_EValues/<sequence set>_[<network model>]_network.h5)")
     io.add_argument("--out", help="output HDF5 (default: <data dir>/"
-                                  "Embeddings/<sequence set>_[E1_<mode>]_embeddings_speedup.h5)")
+                                  "Embeddings/<sequence set>_[E1_<mode>]_embeddings.h5)")
     gen = ap.add_argument_group("embedding generation")
     gen.add_argument("--mode", choices=["RA", "NORM"], default=EMBEDDING_MODE,
                      help="RA: each query with its selected homologs as context; NORM: each "
@@ -1591,7 +1591,7 @@ def main(argv=None):
     EMBEDDING_MODE = args.mode
     SAVING_MODE = args.precision
     OUTPUT_HDF5 = args.out or os.path.join(
-        DATA_DIR, "Embeddings", f"{SEQUENCE_SET}_[E1_{EMBEDDING_MODE}]_embeddings_speedup.h5")
+        DATA_DIR, "Embeddings", f"{SEQUENCE_SET}_[E1_{EMBEDDING_MODE}]_embeddings.h5")
     MAX_SEQ_LENGTH = args.max_seq_length
     TOP_K_SEARCH = args.top_k
     SELECTION_STRIDE = args.stride
