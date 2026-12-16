@@ -21,8 +21,8 @@ Checks, without importing torch or touching the GPU:
     exactly that version;
   - the E1 package resolves to third_party/E1/src (the bit-for-bit fork in this repository),
     not to another E1 install.
-With --import it also imports torch, flash-attn and E1 (this initialises CUDA and fetches the
-RMSNorm kernel from the Hugging Face Hub) and reports the GPU.
+With --import it also imports torch, flash-attn and E1 (this initialises CUDA) and reports the
+GPU and which RMSNorm kernel E1 loaded.
 
 Exit status: 0 ready, 10 setup needed (start.sh then builds or repairs .venv).
 """

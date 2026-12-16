@@ -2,47 +2,33 @@
 
 **This project builds upon Profluent-E1 under the terms of the Profluent-E1 Clickthrough License Agreement.**
 
-This project generates per-residue Profluent-E1 (E1-600m) embeddings of a protein sequence set for
-EMAP-SSN, in single-sequence (NORM) or retrieval-augmented (RA) mode. In RA mode, homologs are
-selected from an ESMC-based sequence similarity network. The repository also contains the scripts
-used to profile, speed up and verify that generation.
+This is a companion program to [EMAP-SSN](https://github.com/Xuebin-Feng/EMAP-SSN), the protein
+sequence similarity network platform. It generates Profluent-E1 (E1-600m) embeddings of a protein
+sequence set, in a file that EMAP-SSN uses like the embeddings it makes itself.
+
+It has two modes:
+- **NORM**: each sequence is embedded on its own;
+- **RA** (retrieval-augmented): each sequence is embedded together with homologs, which are
+  selected from a sequence similarity network made by EMAP-SSN.
 
 It is not affiliated with or endorsed by Profluent Bio.
 
-## Quick start
+## Installation
+
+You need Linux on x86_64, or WSL2 on Windows, and a recent NVIDIA GPU (see
+[Requirements](#requirements)).
 
 ```bash
+git clone https://github.com/Xuebin-Feng/EMAP-SSN-E1-Embedding-Generator.git
+cd EMAP-SSN-E1-Embedding-Generator
 ./start.sh
 ```
 
 The first run creates `.venv` in this folder with [uv](https://docs.astral.sh/uv/) and installs
 the pinned packages: about 4 GB of downloads. If uv is missing, it is installed into
 `~/.local/bin`; your shell start-up files are not changed. `start.sh` then opens a shell in this
-folder with the environment active, so you can run the drivers as usual:
-
-```bash
-python Generate_Embeddings_E1_fast.py --data-dir ~/my_data    # the configuration at the top of the file
-python Generate_Embeddings_E1_fast.py --data-dir ~/my_data --sequence-set MySet --mode NORM
-python Generate_Embeddings_E1_fast.py --help                  # all options and their defaults
-```
-
-**Where the data goes.** The data is not part of this repository. The driver reads and writes
-it in a data folder:
-- `<data dir>/Sequence_Sets/<set>.fasta`;
-- `<data dir>/Networks_EValues/<set>_[<network model>]_network.h5` (RA mode);
-- `<data dir>/Embeddings/<set>_[E1_<mode>]_embeddings_speedup.h5`, the output.
-
-The data folder is `--data-dir`, else the `E1_DATA_DIR` environment variable, else the current
-folder. After `export E1_DATA_DIR=~/my_data`, plain `python Generate_Embeddings_E1_fast.py` works.
-`--fasta`, `--network` and `--out` name single files directly.
-
-Every other option defaults to the `CONFIGURATION` block at the top of the driver:
-- input and output: `--sequence-set`, `--network-model`;
-- generation: `--mode`, `--precision`, `--bf16-speedups`;
-- homolog selection: `--max-homologs`, `--top-k`, `--stride`, …
-
-An unfinished output file is resumed. Later runs of `start.sh` only check the environment,
-which takes about a second, and open the shell.
+folder with the environment active. Later runs only check the environment, which takes about a
+second, and open the shell.
 
 | Command | What it does |
 | --- | --- |
@@ -51,7 +37,51 @@ which takes about a second, and open the shell.
 | `./start.sh --check-only` | Only reports: exit 0 if ready, 10 if setup is needed. With `--import`, it also imports torch, flash-attn and E1, which uses the GPU. |
 | `./start.sh --setup-only` | Builds or repairs `.venv`, then exits. |
 
-**Requirements and limitations:**
+## Use with EMAP-SSN
+
+1. Put the sequences in EMAP-SSN's `Input_Files/Sequence_Sets/`, for example `MySet.fasta`.
+2. For RA mode, make a network of that set in EMAP-SSN first (Generate Embeddings, then Align
+   Similarity Matrix). With the ESM C 6B model this gives
+   `Input_Files/Networks_EValues/MySet_[esmc_6b]_network.h5`. NORM mode needs no network.
+3. In the shell that `./start.sh` opens, generate the E1 embeddings into EMAP-SSN's `Embeddings/`
+   folder:
+
+   ```bash
+   python Generate_Embeddings_E1_fast.py --data-dir ~/EMAP-SSN/Input_Files --sequence-set MySet \
+       --mode RA --network-model esmc_6b --out ~/EMAP-SSN/Embeddings/'MySet_[E1_RA]_embeddings.h5'
+   ```
+
+4. Select that file in EMAP-SSN's tools, like any other embedding file.
+
+EMAP-SSN takes the set and model names from the file name, so keep the form
+`<set>_[E1_<mode>]_embeddings.h5`. It is also the default name when you leave out `--out`.
+
+**An existing output file is resumed.** If the homologs selected for a sequence have changed, for
+example with other homolog options, its embedding in that file is replaced. To keep both
+versions, give the new file another name.
+
+## Options
+
+```bash
+python Generate_Embeddings_E1_fast.py --help    # all options and their defaults
+```
+
+**Where the files are.** Without `--fasta`, `--network` and `--out`, which name single files, the
+driver uses these paths in a data folder:
+- `<data dir>/Sequence_Sets/<set>.fasta`;
+- `<data dir>/Networks_EValues/<set>_[<network model>]_network.h5` (RA mode);
+- `<data dir>/Embeddings/<set>_[E1_<mode>]_embeddings.h5`, the output.
+
+The data folder is `--data-dir`, else the `E1_DATA_DIR` environment variable, else the current
+folder.
+
+**Other options** default to the `CONFIGURATION` block at the top of the driver:
+- input: `--sequence-set`, `--network-model`;
+- generation: `--mode`, `--precision`, `--bf16-speedups`;
+- homolog selection: `--max-homologs`, `--top-k`, `--stride`, …
+
+## Requirements
+
 - **Operating system: Linux on x86_64, or WSL2 on Windows.** Tested on WSL2 (Ubuntu) on
   Windows 11. `start.sh` is a bash script and the pinned packages are Linux x86_64 CUDA
   builds, so it does not install on macOS or on Windows outside WSL2. ARM Linux is untested.
@@ -59,82 +89,46 @@ which takes about a second, and open the shell.
   for example RTX 30 and 40 series, A100, L40, H100), with a driver for CUDA 12.8.
   flash-attn 2 supports no older GPUs.
   - Tested on an RTX 4070 (12 GB); a full RA run used at most 3.8 GiB of GPU memory.
-  - Upstream E1 recommends such a GPU, for bf16 and flash attention, and also runs on the
-    CPU. This repository needs the GPU: `start.sh` always installs flash-attn, and E1 then
-    uses it and the Triton RMSNorm kernel without checking where the tensors are.
   - **`--device cpu` fails on a machine with an NVIDIA GPU** (the Triton RMSNorm kernel gets
     CPU tensors).
   - **Without an NVIDIA GPU,** setup and `./start.sh --check-only --import` succeed, but the
-    first embedding fails in flash-attn.
-    - With `USE_FLASH_ATTN=0`, single-sequence (NORM) mode runs on the CPU, at about 2.5 s
-      per sequence of about 300 residues on 4 threads.
-    - RA mode does not run on the CPU in practice: there, the first query needed more than
-      14 GB of RAM.
-    - CPU results are not bit-for-bit identical to the published GPU embeddings.
-- **Memory and disk:**
-  - peak RAM 5.3 GiB for a full RA run;
-  - disk: about 8 GB for `.venv`, 1.2 GB for the E1 weights (in the Hugging Face cache), and
-    about 10 GB for the RA embeddings of the 12,927 sequences.
+    first embedding fails in flash-attn. With `USE_FLASH_ATTN=0`, NORM mode runs on the CPU, at
+    about 2.5 s per sequence of about 300 residues on 4 threads, with results that are not
+    bit-for-bit those of the GPU. RA mode does not run on the CPU in practice: the first query
+    needed more than 14 GB of RAM.
+- **Memory and disk,** for an RA run of 12,927 sequences: 5.3 GiB of RAM, and about 10 GB for the
+  embeddings. `.venv` takes about 8 GB, and the E1 weights 1.2 GB (in the Hugging Face cache).
 - **Network:** PyPI, GitHub (the prebuilt flash-attn wheel) and Hugging Face (the E1 weights,
   fetched on first use; no login needed).
 
-**Pinned versions:**
-- `setup/requirements.txt` pins the top-level packages, and `setup/constraints.txt` pins
-  everything else. They match the environment the published embeddings were checked with
-  (Python 3.12, torch 2.8.0 with CUDA 12.8, triton 3.4.0, flash-attn 2.8.3.post1,
-  transformers 4.56.2).
-- Bit-for-bit results depend on these versions.
+## Speed and reproducibility
 
-## Results and reproducibility
+- **The embeddings are bit for bit those of the unmodified E1 code,** computed in fewer GPU steps.
+  On an RTX 4070, NORM mode is 1.9× faster than with the unmodified code, and an RA run of 12,927
+  sequences takes about 2 hours (0.55 s per sequence).
+- **Runs are reproducible.** `setup/requirements.txt` and `setup/constraints.txt` pin every
+  package, and bit-for-bit results depend on those versions. E1's RMSNorm is a Triton kernel that
+  otherwise picks its warp count by timing it in each process, which can change results slightly;
+  the driver fixes it at 4 (`E1_RMSNORM_NUM_WARPS`; an empty string lets the kernel choose).
+- **The RMSNorm kernel is bundled,** unmodified. Upstream E1 downloads it from the Hugging Face
+  Hub on every run without fixing a version, and silently changes to PyTorch's RMSNorm when it is
+  missing, which changes the embeddings slightly.
+- **Faster, not bit for bit (opt-in).** `--bf16-speedups` is about 5 % faster, and results differ
+  at bf16 rounding level (per-residue cosine ≥ 0.9997).
 
-- **Default: identical to upstream.** `Generate_Embeddings_E1_fast.py` with `third_party/E1`
-  computes exactly what the unmodified E1 computes, in fewer GPU steps. Checks on an RTX 4070
-  (18 Nov 2026):
-  - 64 of 64 RA queries were bitwise identical to the published embeddings;
-  - in NORM mode, all 12,927 sequences were identical to the unmodified code, 1.9× faster;
-  - a full RA run of the speed-up code with 4 warps reproduced all 12,927 published
-    embeddings bit for bit;
-  - the `.venv` built by `start.sh`, with `third_party/E1` and the bundled RMSNorm kernel,
-    reproduced the 64-query check sample bit for bit (`benchmarks/verify_venv.py`).
-- **Full RA run of 12,927 queries:**
-  - about 2.0 h in total (0.55 s per query), including 8 s of homolog selection on the GPU;
-  - peak GPU memory 3.8 GiB reserved, peak RAM 5.3 GiB.
-  - For comparison, on its longest inputs the original driver needs about 14 GiB of GPU memory,
-    more than a 12 GB card has.
-- **RMSNorm warp count.**
-  - E1's RMSNorm is a Triton kernel that chooses its warp count by timing it on first use in
-    each process. When warp counts are nearly tied, separate runs of the same code can differ
-    slightly.
-  - 4 warps reproduce the published embeddings. The fast driver therefore fixes the count at 4
-    (`E1_RMSNORM_NUM_WARPS`; set it to an empty string to let the kernel autotune).
-- **Faster, not bit-for-bit (opt-in).** With `E1_BF16_SPEEDUPS=1`, three further changes run
-  about 5 % faster, and results differ at bf16 rounding level (per-residue cosine ≥ 0.9997).
-  See `third_party/E1/MODIFICATIONS.md`.
-- **The RMSNorm kernel is bundled.**
-  - Upstream E1 downloads its RMSNorm kernel from the Hugging Face repository
-    `kernels-community/triton-layer-norm` on every run, without fixing a version.
-  - That repository says that Hugging Face removes kernel repositories of its type from
-    13 Sep 2026. Without the kernel, E1 silently falls back to PyTorch's RMSNorm, and the
-    embeddings change at bf16 rounding level.
-  - `third_party/E1/src/E1/model/triton_layer_norm/` therefore contains the same files, byte
-    for byte (the Hub revision used for the published embeddings), and E1 loads that copy.
-  - `./start.sh --check-only --import` reports which RMSNorm E1 loaded.
+`third_party/E1/MODIFICATIONS.md` lists the changes to E1, and `benchmarks/README.md` has the
+measurements and the scripts that made them.
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
 | `start.sh`, `setup/` | Environment setup and readiness check (`setup/check_env.py`), pinned versions |
-| `Generate_Embeddings_E1_fast.py` | The driver to use. Deterministic homolog selection (ties broken by sequence index); bf16 weights cast once; MLM head skipped; CPU work overlapped with the GPU. Uses `third_party/E1` (override with `E1_SOURCE_DIR`). |
-| `Generate_Embeddings_E1.py` | The driver that produced the published embeddings, kept for the record. It imports whichever E1 is installed: in `.venv`, that is `third_party/E1`, whose default results are identical. Its original speed needs the unmodified E1 (`pip install "git+https://github.com/Profluent-AI/E1@bfd2620a602248499f3d2583d85a7ecddf0b6e02"`). |
+| `Generate_Embeddings_E1_fast.py` | The driver to use, with `third_party/E1` (override with `E1_SOURCE_DIR`) |
+| `Generate_Embeddings_E1.py` | The original driver, before the speed-ups, kept for comparison |
 | `third_party/E1/` | Profluent-E1 at `bfd2620` with this project's changes, listed in `MODIFICATIONS.md` |
-| `benchmarks/` | The profiling, equivalence and timing scripts behind the numbers above; `benchmarks/README.md` says which script produced which number and how to rerun it. |
-
-Not in the repository:
-- the data: `Sequence_Sets/`, `Networks_EValues/`, `Embeddings/`;
-- everything the `benchmarks` scripts produce (logs, summaries, test embedding files);
-- `.venv`;
-- the local git clone of Profluent-AI/E1 the changes were developed in (`E1/`).
+| `benchmarks/` | Profiling, equivalence and timing scripts |
+| `CHANGELOG.md`, `CITATION.cff` | Release history, citation metadata |
 
 ## Profluent-E1
 
@@ -155,7 +149,15 @@ Not in the repository:
   - The bundled kernel `src/E1/model/triton_layer_norm/` is also from flash-attention
     (BSD-3-Clause), with its `LICENSE`, `AUTHORS` and `PROVENANCE.md`.
 - In this repository's history, the commit "Import Profluent-E1 at bfd2620, unmodified" is the
-  untouched upstream copy, so `git diff` against it shows every change.
+  untouched upstream copy, so `git diff` against it shows every change. (The source archives of
+  a release have no history; clone the repository for this.)
+
+## Citing
+
+Please cite the release you used, with the metadata in [CITATION.cff](CITATION.cff) (GitHub's
+"Cite this repository" button), and the Profluent-E1 paper: Jain, S.; Beazer, J.; Ruffolo, J. A.;
+Bhatnagar, A.; Madani, A. *E1: Retrieval-Augmented Protein Encoder Models*. bioRxiv (2025).
+<https://doi.org/10.1101/2025.11.12.688125>
 
 ## Licence
 

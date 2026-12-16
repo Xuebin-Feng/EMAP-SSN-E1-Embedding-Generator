@@ -1,0 +1,46 @@
+cff-version: 1.2.0
+message: "If you use this software in your research, please cite this release and the Profluent-E1 paper listed under references."
+title: "EMAP-SSN-E1-Embedding-Generator: Profluent-E1 embedding generation for EMAP-SSN"
+type: software
+abstract: "Companion program to EMAP-SSN that generates per-residue Profluent-E1 (E1-600m) protein embeddings, in single-sequence or retrieval-augmented mode. Builds upon Profluent-E1 under the terms of the Profluent-E1 Clickthrough License Agreement."
+authors:
+  - family-names: Feng
+    given-names: Xuebin
+    affiliation: University of Toronto
+repository-code: "https://github.com/Xuebin-Feng/EMAP-SSN-E1-Embedding-Generator"
+url: "https://github.com/Xuebin-Feng/EMAP-SSN-E1-Embedding-Generator/releases/tag/v0.1.0"
+license: Apache-2.0
+version: "0.1.0"
+date-released: 2026-12-16
+keywords:
+  - protein language model
+  - protein embeddings
+  - protein sequence similarity network
+  - Profluent-E1
+  - bioinformatics
+references:
+  - type: article
+    title: "E1: Retrieval-Augmented Protein Encoder Models"
+    authors:
+      - family-names: Jain
+        given-names: S.
+      - family-names: Beazer
+        given-names: J.
+      - family-names: Ruffolo
+        given-names: J. A.
+      - family-names: Bhatnagar
+        given-names: A.
+      - family-names: Madani
+        given-names: A.
+    journal: bioRxiv
+    year: 2025
+    doi: 10.1101/2025.11.12.688125
+    url: "https://doi.org/10.1101/2025.11.12.688125"
+  - type: software
+    title: "EMAP-SSN: Embedding- and Multiple-Alignment-integrated Protein Sequence Similarity Network Platform"
+    authors:
+      - family-names: Feng
+        given-names: Xuebin
+        affiliation: University of Toronto
+    repository-code: "https://github.com/Xuebin-Feng/EMAP-SSN"
+    license: Apache-2.0
